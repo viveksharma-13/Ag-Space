@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: ag-space-api
+    env: python
+    plan: free
+    buildCommand: "pip install -e .[server,pgvector,openai]"
+    startCommand: "uvicorn agspace.api:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: AGSPACE_POSTGRES_URL
+        fromDatabase:
+          name: agspace-db
+          property: connectionString
+      - key: AGSPACE_MINIO_ENDPOINT
+        value: https://s3.amazonaws.com
+      - key: AGSPACE_MINIO_BUCKET
+        value: agspace
+      - key: AGSPACE_MINIO_ACCESS_KEY
+        sync: false
+      - key: AGSPACE_MINIO_SECRET_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+databases:
+  - name: agspace-db
+    plan: free
