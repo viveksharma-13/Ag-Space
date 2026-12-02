@@ -17,6 +17,8 @@ dependencies = [
 [project.optional-dependencies]
 openai = ["openai>=1.0.0"]
 dev = ["pytest>=7.0.0", "pytest-asyncio>=0.21.0", "ruff>=0.1.0"]
+server = ["fastapi>=0.110.0", "uvicorn>=0.29.0"]
+all = ["openai", "server"]
 
 [build-system]
 requires = ["hatchling"]

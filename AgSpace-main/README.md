@@ -1,5 +1,13 @@
 # AgSpace
 
+**Persistent Storage Layer for AI Agents** — File system-like API with semantic vector search (pgvector) and S3-compatible binary storage.
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20App-00D4AA?style=for-the-badge&logo=vercel)](https://ag-space.vercel.app)
+[![API Docs](https://img.shields.io/badge/API%20Docs-OpenAPI-85EA2D?style=for-the-badge&logo=fastapi)](https://ag-space-api.onrender.com/docs)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/viveksharma-13/Ag-Space)
+
+---
+
 <p align="center">
   <img src="assets/banner.png" alt="AgSpace" width="600">
 </p>
@@ -8,59 +16,136 @@
   <strong>Persistent Storage for AI Agents</strong>
 </p>
 
-<p align="center">
-  <a href="#installation">Installation</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#api-reference">API Reference</a> •
-  <a href="#architecture">Architecture</a>
-</p>
+---
+
+## Overview
+
+AgSpace provides a structured, file system-like storage layer designed for AI agents. It combines PostgreSQL (with pgvector for semantic search) and MinIO (S3-compatible) for binary storage, all behind a clean async Python API.
+
+### Key Capabilities
+
+- **File System API** — Familiar `read/write/list/delete/copy/move` operations
+- **Semantic Search** — Vector similarity search powered by pgvector + OpenAI embeddings
+- **Auto Tagging** — Automatic metadata extraction and tagging
+- **Binary Storage** — S3-compatible (MinIO) for images, PDFs, large files
+- **Async First** — Built on asyncio for high-performance agent workloads
+- **Multi-Agent** — Isolated namespaces per agent (`agent://agent-name`)
 
 ---
 
-AgSpace provides a file system-like storage layer for AI agents, with semantic search powered by pgvector.
+## Tech Stack
 
-## Features
+| Layer | Technology |
+|-------|------------|
+| **Core Library** | Python 3.11+, Pydantic, SQLAlchemy (async), pgvector |
+| **Storage** | PostgreSQL 16 + pgvector, MinIO (S3-compatible) |
+| **API Layer** | FastAPI (new — for HTTP access) |
+| **Frontend Demo** | React 19 + TypeScript + Vite |
+| **Embeddings** | OpenAI (optional), sentence-transformers (local) |
+| **DevOps** | Docker Compose, uv, Ruff, Render, Vercel |
 
-- 📁 **File System API** — Familiar read/write/list operations
-- 🔍 **Semantic Search** — Vector similarity search with pgvector
-- 🏷️ **Auto Tagging** — Automatic metadata tagging
-- 📦 **Binary Storage** — S3-compatible storage for large files
-- ⚡ **Async First** — Built on asyncio for high performance
+---
 
-## Installation
+## Architecture
 
-```bash
-pip install agspace
-
-# With OpenAI embeddings support
-pip install agspace[openai]
 ```
+┌─────────────────────────────────────────────────────────────┐
+│                      Space API                               │
+│     read() • write() • search() • list() • copy() • ...     │
+├─────────────────────────────────────────────────────────────┤
+│                    Combined Storage                          │
+│                                                              │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐  │
+│  │  PostgreSQL + pgvector  │  │  MinIO (S3-compatible)  │  │
+│  │                         │  │                         │  │
+│  │  • Node metadata        │  │  • /resources/*         │  │
+│  │  • Vector embeddings    │  │  • Binary files         │  │
+│  │  • /memory/*            │  │  • Large files          │  │
+│  │  • /skills/*            │  │                         │  │
+│  │  • /log/*               │  │                         │  │
+│  └─────────────────────────┘  └─────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Directory Structure
+
+Each agent gets an isolated, structured file system:
+
+```
+/agent://my-agent/
+├── memory/           # Persistent memories and notes (PostgreSQL)
+│   ├── conversations/
+│   └── knowledge/
+├── skills/           # Learned skills and workflows (PostgreSQL)
+├── log/              # Activity logs and history (PostgreSQL)
+└── resources/        # Binary files — images, PDFs (MinIO/S3)
+```
+
+| Path | Storage | Use Case |
+|------|---------|----------|
+| `/memory/*` | PostgreSQL + pgvector | Memories, notes, knowledge, semantic search |
+| `/skills/*` | PostgreSQL | Skills, workflows, procedures |
+| `/log/*` | PostgreSQL | Logs, audit trails, history |
+| `/resources/*` | MinIO (S3) | Images, PDFs, binary files, large data |
+
+---
 
 ## Quick Start
 
-### 1. Start Services
+### Prerequisites
+
+- Python 3.11+
+- Docker Desktop (for PostgreSQL + MinIO)
+- OpenAI API key (optional — for semantic search)
+
+### 1. Clone & Configure
+
+```bash
+git clone https://github.com/viveksharma-13/Ag-Space.git
+cd Ag-Space/AgSpace-main
+
+cp .env.example .env
+# Edit .env with your values
+```
+
+### 2. Start Services
 
 ```bash
 docker compose up -d
 ```
 
-This starts:
-- **PostgreSQL** with pgvector extension (port 5432)
-- **MinIO** S3-compatible storage (port 9000)
+| Service | URL |
+|---------|-----|
+| PostgreSQL + pgvector | localhost:5432 |
+| MinIO API | localhost:9000 |
+| MinIO Console | localhost:9001 |
 
-### 2. Configure
+### 3. Install Library
 
 ```bash
-export AGSPACE_POSTGRES_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/agspace"
-export AGSPACE_MINIO_ENDPOINT="http://localhost:9000"
-export AGSPACE_MINIO_ACCESS_KEY="minioadmin"
-export AGSPACE_MINIO_SECRET_KEY="minioadmin"
+# Using uv (recommended)
+uv pip install -e ".[all]"
 
-# Optional: for semantic search
-export OPENAI_API_KEY="your-api-key"
+# Or pip
+pip install -e ".[all]"
 ```
 
-### 3. Use
+### 4. Run Demo
+
+```bash
+# Python API demo
+python -m agspace.demo
+
+# Or start FastAPI server (new)
+uvicorn agspace.api:app --reload --port 8000
+# API docs at http://localhost:8000/docs
+```
+
+---
+
+## Core API (Python)
 
 ```python
 import asyncio
@@ -70,7 +155,7 @@ async def main():
     # Mount a space for your agent
     space = await Space.mount("agent://my-agent")
 
-    # Write files
+    # Write files (auto-detects JSON/dict)
     await space.write("/memory/note.txt", "Remember to call Alice")
     await space.write("/memory/config.json", {"theme": "dark"})
 
@@ -80,98 +165,82 @@ async def main():
 
     # List directory
     files = await space.list("/memory")
-    for f in files:
-        print(f.name)
 
     # Semantic search (requires OpenAI API key)
     results = await space.search("Alice")
     for r in results:
         print(f"{r.node.path}: {r.score:.2f}")
 
+    # Binary resources (MinIO)
+    with open("chart.png", "rb") as f:
+        await space.write("/resources/charts/sales.png", f.read())
+    data = await space.read("/resources/charts/sales.png", as_text=False)
+
     await space.close()
 
 asyncio.run(main())
 ```
 
-## Directory Structure
+---
 
-Each agent has a structured file system:
+## HTTP API (FastAPI) — New
 
-```
-/
-├── memory/           # Persistent memories and notes
-│   ├── conversations/
-│   └── knowledge/
-├── skills/           # Learned skills and workflows
-├── log/              # Activity logs
-└── resources/        # Binary files (images, PDFs, etc.)
-```
+Deploy as a microservice for any language:
 
-| Path | Storage | Use Case |
-|------|---------|----------|
-| `/memory/*` | PostgreSQL | Memories, notes, knowledge |
-| `/skills/*` | PostgreSQL | Skills, workflows |
-| `/log/*` | PostgreSQL | Logs, history |
-| `/resources/*` | MinIO (S3) | Images, PDFs, binary files |
+```bash
+# Start server
+uvicorn agspace.api:app --host 0.0.0.0 --port 8000
 
-## API Reference
-
-### Space
-
-```python
-# Mount
-space = await Space.mount("agent://my-agent")
-
-# File Operations
-await space.write(path, content, tags=None)    # Write file
-content = await space.read(path)                # Read file
-await space.delete(path, recursive=False)       # Delete
-await space.copy(src, dst)                      # Copy
-await space.move(src, dst)                      # Move
-
-# Directory Operations
-await space.mkdir(path)                         # Create directory
-nodes = await space.list(path, recursive=False) # List contents
-exists = await space.exists(path)               # Check existence
-node = await space.stat(path)                   # Get file info
-
-# Search
-results = await space.search(query, path="/", limit=10)  # Semantic search
-matches = await space.grep(pattern, path="/")             # Text search
-files = await space.find(glob_pattern, path="/")          # Find files
-
-# Cleanup
-await space.close()
+# Endpoints:
+POST   /api/v1/spaces/{agent_id}/write
+GET    /api/v1/spaces/{agent_id}/read
+GET    /api/v1/spaces/{agent_id}/list
+DELETE /api/v1/spaces/{agent_id}/delete
+POST   /api/v1/spaces/{agent_id}/search
+POST   /api/v1/spaces/{agent_id}/mkdir
 ```
 
-### Node
+Interactive docs at `/docs`
 
-```python
-node = await space.stat("/memory/note.txt")
+---
 
-node.path        # "/memory/note.txt"
-node.name        # "note.txt"
-node.size        # File size in bytes
-node.node_type   # NodeType.FILE or NodeType.DIRECTORY
-node.metadata    # Metadata object
-node.created_at  # Creation timestamp
-node.updated_at  # Last update timestamp
+## Frontend Demo (React + TypeScript)
+
+```bash
+cd demo-frontend
+npm install
+npm run dev
+# http://localhost:5173
 ```
 
-### SearchResult
+Features: File browser, semantic search UI, binary upload/download, agent namespace switcher.
 
-```python
-results = await space.search("important meeting")
+---
 
-for r in results:
-    r.node    # Node object
-    r.score   # Similarity score (0-1)
-    r.snippet # Relevant text snippet
-```
+## Deployment
 
-## Configuration
+### Backend API (Render)
 
-### Environment Variables
+1. Create **Web Service** from repository
+2. Root directory: `AgSpace-main`
+3. Build command: `uv pip install -e ".[server,pgvector,openai]"`
+4. Start command: `uvicorn agspace.api:app --host 0.0.0.0 --port $PORT`
+5. Add **PostgreSQL** (with pgvector) and **Redis** (optional) managed services
+6. Environment variables:
+   - `AGSPACE_POSTGRES_URL` → from Render PostgreSQL
+   - `AGSPACE_MINIO_ENDPOINT` → use Render Object Storage or external MinIO
+   - `OPENAI_API_KEY` → for semantic search
+
+### Frontend Demo (Vercel)
+
+1. Import repository in Vercel
+2. Root directory: `AgSpace-main/demo-frontend`
+3. Environment variables:
+   - `VITE_API_URL` = `https://your-api.onrender.com`
+
+---
+
+## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -180,113 +249,47 @@ for r in results:
 | `AGSPACE_MINIO_BUCKET` | `agspace` | MinIO bucket name |
 | `AGSPACE_MINIO_ACCESS_KEY` | `minioadmin` | MinIO access key |
 | `AGSPACE_MINIO_SECRET_KEY` | `minioadmin` | MinIO secret key |
-| `AGSPACE_BLOB_DIR` | `./data/blobs` | Local blob storage path |
-| `OPENAI_API_KEY` | - | For semantic search embeddings |
+| `AGSPACE_BLOB_DIR` | `./data/blobs` | Local blob storage (fallback) |
+| `OPENAI_API_KEY` | — | OpenAI embeddings for semantic search |
 
-### Programmatic Configuration
+---
 
-```python
-from agspace import Space, AgSpaceConfig
-
-config = AgSpaceConfig.default(
-    postgres_url="postgresql+asyncpg://...",
-    minio_endpoint="http://...",
-)
-
-space = await Space.mount("agent://my-agent", config)
-```
-
-## Architecture
+## Project Structure
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                     Space API                        │
-│     read() • write() • search() • list() • ...      │
-├─────────────────────────────────────────────────────┤
-│                 Combined Storage                     │
-│                                                      │
-│  ┌─────────────────────┐  ┌─────────────────────┐  │
-│  │  PostgreSQL         │  │  MinIO              │  │
-│  │  + pgvector         │  │  (S3-compatible)    │  │
-│  │                     │  │                     │  │
-│  │  • Node metadata    │  │  • /resources/*     │  │
-│  │  • Vector embeddings│  │  • Binary files     │  │
-│  │  • /memory/*        │  │  • Large files      │  │
-│  │  • /skills/*        │  │                     │  │
-│  │  • /log/*           │  │                     │  │
-│  └─────────────────────┘  └─────────────────────┘  │
-└─────────────────────────────────────────────────────┘
+AgSpace-main/
+├── src/agspace/           # Core library
+│   ├── __init__.py
+│   ├── core/              # Space, Node, Config
+│   ├── semantic/          # Embeddings, tagger
+│   ├── storage/           # PostgreSQL, MinIO, combined
+│   ├── api.py             # FastAPI HTTP layer (NEW)
+│   └── demo.py            # Python CLI demo
+├── demo-frontend/         # React + TS demo (NEW)
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.ts
+├── docker-compose.yml
+├── pyproject.toml
+├── uv.lock
+├── .env.example
+├── LICENSE.txt
+├── README.md
+└── assets/banner.png
 ```
 
-## Docker Compose
-
-```yaml
-services:
-  postgres:
-    image: pgvector/pgvector:pg16
-    environment:
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: agspace
-    ports:
-      - "5432:5432"
-
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-```
-
-## Examples
-
-### Save and Recall Memories
-
-```python
-# Save a memory
-await space.write("/memory/meetings/2024-01-15.md", """
-# Team Sync
-- Alice: Working on auth
-- Bob: Fixing bugs
-- Next sync: Friday
-""")
-
-# Search memories
-results = await space.search("Alice working on")
-```
-
-### Store Skills
-
-```python
-# Save a skill
-await space.write("/skills/summarize.md", """
-# Summarize Text
-
-## Steps
-1. Read the input text
-2. Identify key points
-3. Write concise summary
-
-## Example
-Input: "The quick brown fox..."
-Output: "Fox jumps over dog."
-""")
-```
-
-### Binary Resources
-
-```python
-# Save an image
-with open("chart.png", "rb") as f:
-    await space.write("/resources/charts/sales.png", f.read())
-
-# Read it back
-data = await space.read("/resources/charts/sales.png", as_text=False)
-```
+---
 
 ## License
 
-MIT
+MIT License — see [LICENSE.txt](LICENSE.txt)
+
+---
+
+## Author
+
+**Vivek Sharma** — Full Stack Engineer · AI Engineer · Generative AI · AI Automation
+
+- GitHub: [@viveksharma-13](https://github.com/viveksharma-13)
+- LinkedIn: [vivek-sharma-ai](https://linkedin.com/in/vivek-sharma-ai)
+- Email: vivek.sharma227777@gmail.com
